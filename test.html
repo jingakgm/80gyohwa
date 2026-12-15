@@ -616,17 +616,25 @@
             updatePageIndicator();
         }
 
-        // 1페이지(인덱스 0)부터 2장씩(0-1, 2-3, 4-5...) 나란히 묶음
+// 표지(인덱스 0)는 단독, 2페이지(인덱스 1)부터 2장씩(1-2, 3-4, 5-6...) 묶음
         function normalizeSpreadStartIndex(index) {
             const total = viewerState.pages.length;
             const clamped = Math.max(0, Math.min(index, total - 1));
             if (viewerState.settings.pageLayout !== 'double') return clamped;
-            return clamped % 2 === 0 ? clamped : clamped - 1;
+            if (clamped === 0) return 0;
+            return clamped % 2 === 1 ? clamped : clamped - 1;
         }
 
         function stepPage(delta) {
             if (viewerState.settings.readMode === 'page' && viewerState.settings.pageLayout === 'double') {
-                goToPage(viewerState.currentIndex + (delta * 2), true);
+                const cur = viewerState.currentIndex;
+                if (delta > 0) {
+                    const next = cur === 0 ? 1 : cur + 2;
+                    goToPage(next, true);
+                } else {
+                    const prev = cur <= 1 ? 0 : cur - 2;
+                    goToPage(prev, true);
+                }
             } else {
                 goToPage(viewerState.currentIndex + delta, true);
             }
@@ -650,7 +658,8 @@
                 const leftImg = document.getElementById('leftPageImg');
                 const rightImg = document.getElementById('rightPageImg');
 
-                const showTwoPages = isDouble && (targetIndex + 1 < total);
+                // targetIndex > 0 조건으로 첫 장(표지)은 1장만 출력
+                const showTwoPages = isDouble && targetIndex > 0 && (targetIndex + 1 < total);
 
                 if (showTwoPages) {
                     leftImg.src = viewerState.pages[targetIndex].url;
@@ -698,7 +707,7 @@
             const total = viewerState.pages.length;
             const idx = viewerState.currentIndex;
             const isDouble = viewerState.settings.readMode === 'page' && viewerState.settings.pageLayout === 'double';
-            const showTwoPages = isDouble && (idx + 1 < total);
+            const showTwoPages = isDouble && idx > 0 && (idx + 1 < total);
 
             const indicator = document.getElementById('pageIndicator');
             indicator.textContent = showTwoPages ? `${idx + 1}-${idx + 2} / ${total}` : `${idx + 1} / ${total}`;
