@@ -93,6 +93,14 @@
             cursor: pointer;
             box-shadow: 0 2px 6px rgba(0,0,0,0.25);
         }
+
+        /* 양면 책등 중앙 은은한 음영 효과 */
+        .spread-gutter-left {
+            box-shadow: inset -12px 0 18px -12px rgba(0, 0, 0, 0.22);
+        }
+        .spread-gutter-right {
+            box-shadow: inset 12px 0 18px -12px rgba(0, 0, 0, 0.18);
+        }
     </style>
 </head>
 <body class="min-h-screen bg-white text-[#191919] dark:bg-[#121212] dark:text-gray-100 transition-colors duration-200 select-none">
@@ -213,7 +221,16 @@
                 </div>
             </div>
 
-            <!-- 2. 넘김효과 -->
+            <!-- 2. 페이지 보기 (양면 2장 기본 / 단면 1장) -->
+            <div class="space-y-1.5" id="spreadSettingGroup">
+                <label class="text-xs font-semibold text-gray-500 dark:text-zinc-400">페이지 구성</label>
+                <div class="grid grid-cols-2 gap-1.5 bg-gray-100 dark:bg-zinc-800 p-1 rounded-lg">
+                    <button data-setting="pageLayout" data-value="double" class="setting-btn py-1.5 text-xs font-bold rounded-md bg-white dark:bg-zinc-700 text-[#191919] dark:text-white shadow-sm">2장씩 보기</button>
+                    <button data-setting="pageLayout" data-value="single" class="setting-btn py-1.5 text-xs font-medium rounded-md text-gray-500 dark:text-zinc-400">1장씩 보기</button>
+                </div>
+            </div>
+
+            <!-- 3. 넘김효과 -->
             <div class="space-y-1.5" id="transitionSettingGroup">
                 <label class="text-xs font-semibold text-gray-500 dark:text-zinc-400">넘김효과</label>
                 <div class="grid grid-cols-3 gap-1.5 bg-gray-100 dark:bg-zinc-800 p-1 rounded-lg">
@@ -223,7 +240,7 @@
                 </div>
             </div>
 
-            <!-- 3. 메뉴 항상 표시 -->
+            <!-- 4. 메뉴 항상 표시 -->
             <div class="flex items-center justify-between pt-1">
                 <span class="text-xs font-semibold text-gray-700 dark:text-zinc-300">메뉴 항상 표시</span>
                 <button id="alwaysShowMenuToggle" role="switch" aria-checked="false" class="relative inline-flex h-6 w-11 items-center rounded-full bg-gray-300 dark:bg-zinc-700 transition-colors">
@@ -233,16 +250,21 @@
         </div>
 
         <!-- 뷰어 콘텐츠 영역 -->
-        <div id="viewerStage" class="flex-1 w-full h-full relative overflow-hidden touch-none flex items-center justify-center bg-gray-50 dark:bg-[#0d0d0d]">
+        <div id="viewerStage" class="flex-1 w-full h-full relative overflow-hidden touch-none flex items-center justify-center bg-gray-100 dark:bg-[#0d0d0d]">
             <div id="viewerLoading" class="text-center space-y-2">
                 <div class="w-8 h-8 border-4 border-kakao-yellow border-t-transparent rounded-full animate-spin mx-auto"></div>
                 <p class="text-xs text-gray-500 dark:text-zinc-400">잡지 페이지를 불러오는 중...</p>
             </div>
 
-            <!-- 1) 페이지 모드 -->
-            <div id="pageModeContainer" class="hidden w-full h-full flex items-center justify-center overflow-hidden">
+            <!-- 1) 페이지 모드 (기본 2장씩 양면 출력) -->
+            <div id="pageModeContainer" class="hidden w-full h-full flex items-center justify-center overflow-hidden px-1 sm:px-4">
                 <div id="zoomWrapper" class="w-full h-full flex items-center justify-center transition-transform duration-75 ease-out origin-center">
-                    <img id="currentPageImg" src="" alt="잡지 페이지" class="max-w-full max-h-full object-contain pointer-events-none select-none shadow-md">
+                    <div id="pageSpreadStage" class="flex items-center justify-center max-w-full max-h-full">
+                        <!-- 왼쪽 페이지 (또는 표지/단면) -->
+                        <img id="leftPageImg" src="" alt="잡지 왼쪽 페이지" class="max-h-[calc(100vh-16px)] object-contain pointer-events-none select-none shadow-md bg-white dark:bg-zinc-900">
+                        <!-- 오른쪽 페이지 (2장씩 보기일 때 표시) -->
+                        <img id="rightPageImg" src="" alt="잡지 오른쪽 페이지" class="hidden max-h-[calc(100vh-16px)] object-contain pointer-events-none select-none shadow-md bg-white dark:bg-zinc-900 spread-gutter-right">
+                    </div>
                 </div>
             </div>
 
@@ -261,7 +283,7 @@
 
                 <div class="flex-1 flex items-center gap-3">
                     <input type="range" id="pageSlider" min="1" max="1" value="1" class="kakao-slider w-full">
-                    <span id="pageIndicator" class="text-xs font-bold tabular-nums text-gray-700 dark:text-zinc-300 shrink-0 min-w-[54px] text-right">1 / 1</span>
+                    <span id="pageIndicator" class="text-xs font-bold tabular-nums text-gray-700 dark:text-zinc-300 shrink-0 min-w-[68px] text-right">1 / 1</span>
                 </div>
 
                 <button id="nextPageBtn" aria-label="다음 페이지" class="p-2 rounded-full bg-gray-100 dark:bg-zinc-800 hover:bg-kakao-yellow hover:text-[#191919] text-[#191919] dark:text-white transition-colors shrink-0">
@@ -290,11 +312,12 @@
             isOpen: false,
             book: null,
             pages: [],
-            currentIndex: 0,
+            currentIndex: 0, // 현재 기준 페이지 인덱스 (0-based)
             menuVisible: true,
             settings: {
-                readMode: 'page',
-                transition: 'slide',
+                readMode: 'page',       // 'page' | 'scroll'
+                pageLayout: 'double',   // 'double' (기본 2장씩) | 'single' (1장씩)
+                transition: 'slide',    // 'slide' | 'fade' | 'none'
                 alwaysShowMenu: false
             },
             scale: 1,
@@ -344,12 +367,10 @@
             return a.name.localeCompare(b.name, 'ko', { numeric: true, sensitivity: 'base' });
         }
 
-        // 세그먼트별 안전 인코딩 상대 경로 생성
         function encodeRelativePath(...segments) {
             return './' + segments.map(s => encodeURIComponent(s)).join('/');
         }
 
-        // GitHub Contents API URL 생성
         function buildContentsApiUrl(...segments) {
             const encoded = segments.map(s => encodeURIComponent(s)).join('/');
             return `https://api.github.com/repos/${CONFIG.username}/${CONFIG.repo}/contents/${encoded}?ref=${CONFIG.branch}`;
@@ -357,7 +378,6 @@
 
         async function fetchLibraryData() {
             try {
-                // 1단계: 최상위 books 폴더 조회 -> 2단계 대분류 폴더 목록 획득 (예: 진기80년 교화연구)
                 const catRes = await fetch(buildContentsApiUrl(CONFIG.rootPath));
                 if (!catRes.ok) throw new Error(`최상위 폴더(${CONFIG.rootPath}) 조회 실패: HTTP ${catRes.status}`);
                 
@@ -366,7 +386,6 @@
 
                 const libraryGroups = [];
 
-                // 각 대분류 폴더 내부 조회 -> 3단계 책 이름 폴더 목록 획득 (예: 교화연구 MM호(진기80년))
                 await Promise.all(categoryFolders.map(async (catFolder) => {
                     const booksRes = await fetch(buildContentsApiUrl(CONFIG.rootPath, catFolder.name));
                     if (!booksRes.ok) return;
@@ -375,9 +394,8 @@
                     const bookFolders = bookItems.filter(item => item.type === 'dir').sort(naturalDescSort);
 
                     const books = bookFolders.map(bookFolder => ({
-                        category: catFolder.name,  // 대분류: 진기80년 교화연구
-                        title: bookFolder.name,    // 책 이름: 교화연구 MM호(진기80년)
-                        // 기본 예상 썸네일 경로 (thumbs/page-001.webp -> 없으면 spreads 첫 파일 자동 탐색)
+                        category: catFolder.name,
+                        title: bookFolder.name,
                         defaultThumb: encodeRelativePath(CONFIG.rootPath, catFolder.name, bookFolder.name, 'thumbs', 'page-001.webp')
                     }));
 
@@ -387,7 +405,6 @@
                     });
                 }));
 
-                // 대분류 순서 내림차순 정렬 유지
                 libraryGroups.sort((a, b) => b.category.localeCompare(a.category, 'ko', { numeric: true }));
 
                 renderLibrary(libraryGroups);
@@ -399,7 +416,6 @@
             }
         }
 
-        // thumbs/page-001.webp 로드 실패 시 spreads 폴더의 실제 첫 번째 webp 파일을 찾아 표지로 세팅
         async function resolveFallbackCover(imgElement, book) {
             if (imgElement.dataset.fallbackDone) return;
             imgElement.dataset.fallbackDone = '1';
@@ -432,7 +448,6 @@
             container.classList.remove('hidden');
 
             groups.forEach((group, gIdx) => {
-                // 상단 대분류 탭 생성
                 const navBtn = document.createElement('button');
                 navBtn.className = `px-4 py-1.5 rounded-full text-xs transition-all ${
                     gIdx === 0 
@@ -452,7 +467,6 @@
                 };
                 nav.appendChild(navBtn);
 
-                // 대분류 섹션 및 책 카드 목록 생성
                 const section = document.createElement('section');
                 section.id = `section-${gIdx}`;
                 section.innerHTML = `
@@ -488,13 +502,11 @@
                 `;
                 container.appendChild(section);
 
-                // 표지 로드 실패 시 spreads 첫 이미지로 자동 대체
                 section.querySelectorAll('.book-cover-img').forEach(img => {
                     const bIdx = parseInt(img.getAttribute('data-bidx'), 10);
                     img.addEventListener('error', () => resolveFallbackCover(img, group.books[bIdx]));
                 });
 
-                // 책 카드 클릭 -> 뷰어 열기
                 section.querySelectorAll('.book-card-trigger').forEach(card => {
                     card.addEventListener('click', () => {
                         const bIdx = parseInt(card.getAttribute('data-bidx'), 10);
@@ -546,7 +558,6 @@
             }
         }
 
-        // 정확히 books/{대분류}/{책이름}/spreads 안의 webp 이미지 목록만 조회
         async function fetchBookSpreads(book) {
             const apiUrl = buildContentsApiUrl(CONFIG.rootPath, book.category, book.title, CONFIG.spreadsDir);
             const res = await fetch(apiUrl);
@@ -580,16 +591,19 @@
             const pageContainer = document.getElementById('pageModeContainer');
             const scrollContainer = document.getElementById('scrollModeContainer');
             const transitionGroup = document.getElementById('transitionSettingGroup');
+            const spreadGroup = document.getElementById('spreadSettingGroup');
 
             if (viewerState.settings.readMode === 'page') {
                 pageContainer.classList.remove('hidden');
                 scrollContainer.classList.add('hidden');
                 transitionGroup.classList.remove('opacity-40', 'pointer-events-none');
+                spreadGroup.classList.remove('opacity-40', 'pointer-events-none');
                 goToPage(viewerState.currentIndex, false);
             } else {
                 pageContainer.classList.add('hidden');
                 scrollContainer.classList.remove('hidden');
                 transitionGroup.classList.add('opacity-40', 'pointer-events-none');
+                spreadGroup.classList.add('opacity-40', 'pointer-events-none');
                 renderScrollPages();
             }
         }
@@ -602,44 +616,93 @@
             updatePageIndicator();
         }
 
+        // 양면 보기(double) 기준 펼침 시작 인덱스 계산
+        // 0번 인덱스(1p 표지)는 단독, 그 이후는 (1,2 -> 2-3p), (3,4 -> 4-5p) 단위로 정렬
+        function normalizeSpreadStartIndex(index) {
+            const total = viewerState.pages.length;
+            const clamped = Math.max(0, Math.min(index, total - 1));
+            if (viewerState.settings.pageLayout !== 'double') return clamped;
+            if (clamped === 0) return 0;
+            // 1, 3, 5... 홀수 인덱스(즉 2p, 4p, 6p...)가 왼쪽 페이지가 되도록 보정
+            return clamped % 2 === 1 ? clamped : clamped - 1;
+        }
+
+        function stepPage(delta) {
+            if (viewerState.settings.readMode === 'page' && viewerState.settings.pageLayout === 'double') {
+                const cur = viewerState.currentIndex;
+                if (delta > 0) {
+                    // 표지(0)에서 다음으로 넘기면 2-3p(인덱스 1)로 이동, 그 외에는 +2
+                    const next = cur === 0 ? 1 : cur + 2;
+                    goToPage(next, true);
+                } else {
+                    // 2-3p(인덱스 1)에서 이전으로 넘기면 표지(0)로 이동, 그 외에는 -2
+                    const prev = cur <= 1 ? 0 : cur - 2;
+                    goToPage(prev, true);
+                }
+            } else {
+                goToPage(viewerState.currentIndex + delta, true);
+            }
+        }
+
         function goToPage(index, animate = true) {
             const total = viewerState.pages.length;
             if (total === 0) return;
 
-            const targetIndex = Math.max(0, Math.min(index, total - 1));
+            const isDouble = viewerState.settings.readMode === 'page' && viewerState.settings.pageLayout === 'double';
+            const targetIndex = isDouble
+                ? normalizeSpreadStartIndex(index)
+                : Math.max(0, Math.min(index, total - 1));
+
             const direction = targetIndex > viewerState.currentIndex ? 1 : -1;
             viewerState.currentIndex = targetIndex;
             resetZoom();
 
             if (viewerState.settings.readMode === 'page') {
-                const img = document.getElementById('currentPageImg');
-                const nextUrl = viewerState.pages[targetIndex].url;
+                const stageBox = document.getElementById('pageSpreadStage');
+                const leftImg = document.getElementById('leftPageImg');
+                const rightImg = document.getElementById('rightPageImg');
 
+                const showTwoPages = isDouble && targetIndex > 0 && (targetIndex + 1 < total);
+
+                if (showTwoPages) {
+                    // 양면 2장 출력 (왼쪽 + 오른쪽)
+                    leftImg.src = viewerState.pages[targetIndex].url;
+                    rightImg.src = viewerState.pages[targetIndex + 1].url;
+                    leftImg.className = 'max-w-[50%] max-h-[calc(100vh-16px)] object-contain pointer-events-none select-none shadow-md bg-white dark:bg-zinc-900 spread-gutter-left';
+                    rightImg.classList.remove('hidden');
+                } else {
+                    // 단면 1장 출력 (표지 1p, 마지막 홀수 페이지, 또는 1장씩 보기 설정 시)
+                    leftImg.src = viewerState.pages[targetIndex].url;
+                    leftImg.className = 'max-w-full max-h-[calc(100vh-16px)] object-contain pointer-events-none select-none shadow-md bg-white dark:bg-zinc-900';
+                    rightImg.classList.add('hidden');
+                    rightImg.src = '';
+                }
+
+                // 넘김 효과 적용
                 const effect = viewerState.settings.transition;
-                img.classList.remove('viewer-fade-enter');
-                img.style.transition = 'none';
-                img.style.transform = 'translateX(0)';
+                stageBox.classList.remove('viewer-fade-enter');
+                stageBox.style.transition = 'none';
+                stageBox.style.transform = 'translateX(0)';
+                stageBox.style.opacity = '1';
 
                 if (animate && effect === 'slide') {
-                    img.style.transform = `translateX(${direction * 40}px)`;
-                    img.style.opacity = '0.4';
-                    img.src = nextUrl;
+                    stageBox.style.transform = `translateX(${direction * 40}px)`;
+                    stageBox.style.opacity = '0.4';
                     requestAnimationFrame(() => {
-                        img.style.transition = 'transform 0.22s ease-out, opacity 0.22s ease-out';
-                        img.style.transform = 'translateX(0)';
-                        img.style.opacity = '1';
+                        stageBox.style.transition = 'transform 0.22s ease-out, opacity 0.22s ease-out';
+                        stageBox.style.transform = 'translateX(0)';
+                        stageBox.style.opacity = '1';
                     });
                 } else if (animate && effect === 'fade') {
-                    img.src = nextUrl;
-                    void img.offsetWidth;
-                    img.classList.add('viewer-fade-enter');
-                } else {
-                    img.src = nextUrl;
+                    void stageBox.offsetWidth;
+                    stageBox.classList.add('viewer-fade-enter');
                 }
 
                 // 인접 페이지 프리로드
-                if (targetIndex + 1 < total) new Image().src = viewerState.pages[targetIndex + 1].url;
-                if (targetIndex - 1 >= 0) new Image().src = viewerState.pages[targetIndex - 1].url;
+                const preloadIndices = [targetIndex + 1, targetIndex + 2, targetIndex - 1, targetIndex - 2];
+                preloadIndices.forEach(pIdx => {
+                    if (pIdx >= 0 && pIdx < total) new Image().src = viewerState.pages[pIdx].url;
+                });
             } else {
                 const targetImg = document.querySelector(`.scroll-page-img[data-page-idx="${targetIndex}"]`);
                 if (targetImg) targetImg.scrollIntoView({ behavior: animate ? 'smooth' : 'auto' });
@@ -649,10 +712,18 @@
         }
 
         function updatePageIndicator() {
-            const current = viewerState.currentIndex + 1;
             const total = viewerState.pages.length;
-            document.getElementById('pageIndicator').textContent = `${current} / ${total}`;
-            document.getElementById('pageSlider').value = current;
+            const idx = viewerState.currentIndex;
+            const isDouble = viewerState.settings.readMode === 'page' && viewerState.settings.pageLayout === 'double';
+            const showTwoPages = isDouble && idx > 0 && (idx + 1 < total);
+
+            const indicator = document.getElementById('pageIndicator');
+            if (showTwoPages) {
+                indicator.textContent = `${idx + 1}-${idx + 2} / ${total}`;
+            } else {
+                indicator.textContent = `${idx + 1} / ${total}`;
+            }
+            document.getElementById('pageSlider').value = idx + 1;
         }
 
         /* ==================== 메뉴 토글 및 설정 컨트롤 ==================== */
@@ -757,6 +828,7 @@
                     btn.className = 'setting-btn py-1.5 text-xs font-bold rounded-md bg-white dark:bg-zinc-700 text-[#191919] dark:text-white shadow-sm';
 
                     if (key === 'readMode') renderViewerContent();
+                    if (key === 'pageLayout') goToPage(viewerState.currentIndex, false);
                 });
             });
 
@@ -779,8 +851,8 @@
                 }
             });
 
-            document.getElementById('prevPageBtn').addEventListener('click', () => goToPage(viewerState.currentIndex - 1));
-            document.getElementById('nextPageBtn').addEventListener('click', () => goToPage(viewerState.currentIndex + 1));
+            document.getElementById('prevPageBtn').addEventListener('click', () => stepPage(-1));
+            document.getElementById('nextPageBtn').addEventListener('click', () => stepPage(1));
             document.getElementById('pageSlider').addEventListener('input', (e) => {
                 goToPage(parseInt(e.target.value, 10) - 1, false);
             });
@@ -861,17 +933,19 @@
                     const dy = e.changedTouches[0].clientY - touchStartY;
                     const elapsed = Date.now() - touchStartTime;
 
+                    // 1) 단순 터치 -> 메뉴 토글
                     if (Math.abs(dx) < 10 && Math.abs(dy) < 10 && elapsed < 300) {
                         toggleViewerMenu();
                         return;
                     }
 
+                    // 2) 좌우 슬라이드 -> 페이지 넘김 (2장씩 보기 시 2장 단위 이동)
                     if (viewerState.scale === 1 && viewerState.settings.readMode === 'page') {
                         if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy)) {
                             if (dx < 0) {
-                                goToPage(viewerState.currentIndex + 1);
+                                stepPage(1);
                             } else {
-                                goToPage(viewerState.currentIndex - 1);
+                                stepPage(-1);
                             }
                         }
                     }
@@ -885,8 +959,8 @@
 
             document.addEventListener('keydown', (e) => {
                 if (!viewerState.isOpen) return;
-                if (e.key === 'ArrowRight') goToPage(viewerState.currentIndex + 1);
-                if (e.key === 'ArrowLeft') goToPage(viewerState.currentIndex - 1);
+                if (e.key === 'ArrowRight') stepPage(1);
+                if (e.key === 'ArrowLeft') stepPage(-1);
                 if (e.key === 'Escape') closeEbookViewer();
             });
         }
@@ -912,7 +986,7 @@
         function setupPWA() {
             if ('serviceWorker' in navigator) {
                 const swCode = `
-                    const CACHE_NAME = 'kyohwa-archive-v4';
+                    const CACHE_NAME = 'kyohwa-archive-v5';
                     self.addEventListener('install', (e) => self.skipWaiting());
                     self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
                     self.addEventListener('fetch', (e) => {});
