@@ -939,10 +939,17 @@
             let lastPanY = 0;
             let isPinching = false;
 
+            // PC 마우스 드래그(확대 시 이동) 상태
+            let isMouseDragging = false;
+            let hasMouseDragged = false;
+            let mouseStartX = 0;
+            let mouseStartY = 0;
+
             function getDistance(t1, t2) {
                 return Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
             }
 
+            // 1) 모바일 터치 제스처
             stage.addEventListener('touchstart', (e) => {
                 if (e.touches.length === 2) {
                     isPinching = true;
@@ -993,13 +1000,13 @@
                     const dy = e.changedTouches[0].clientY - touchStartY;
                     const elapsed = Date.now() - touchStartTime;
 
-                    // 1) 단순 터치 -> 메뉴 활성화/비활성화
+                    // 단순 터치 -> 메뉴 활성화/비활성화
                     if (Math.abs(dx) < 12 && Math.abs(dy) < 12 && elapsed < 350) {
                         toggleViewerMenu();
                         return;
                     }
 
-                    // 2) 확대되지 않은 페이지 모드에서 좌우 슬라이드 -> 페이지 넘김
+                    // 확대되지 않은 페이지 모드에서 좌우 슬라이드 -> 페이지 넘김
                     if (viewerState.scale === 1 && viewerState.settings.readMode === 'page') {
                         if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy)) {
                             if (dx < 0) {
@@ -1012,13 +1019,70 @@
                 }
             });
 
-            // PC 마우스 클릭 전용 (모바일 터치 후 500ms 이내 중복 click 무시)
+            // 2) PC 마우스 휠 확대/축소
+            stage.addEventListener('wheel', (e) => {
+                if (!viewerState.isOpen) return;
+
+                // 스크롤 모드에서는 일반 스크롤을 유지하고, Ctrl + 휠일 때만 확대/축소
+                if (viewerState.settings.readMode === 'scroll' && !e.ctrlKey && !e.metaKey) {
+                    return;
+                }
+
+                e.preventDefault();
+
+                const zoomStep = 0.15;
+                const direction = e.deltaY < 0 ? 1 : -1;
+                const nextScale = Math.min(Math.max(viewerState.scale + (direction * zoomStep), 1), 4);
+
+                viewerState.scale = Number(nextScale.toFixed(2));
+                if (viewerState.scale === 1) {
+                    viewerState.translateX = 0;
+                    viewerState.translateY = 0;
+                }
+                applyZoomTransform();
+            }, { passive: false });
+
+            // 3) PC 마우스 드래그 (확대 상태일 때 화면 이동)
+            stage.addEventListener('mousedown', (e) => {
+                if (e.button !== 0 || viewerState.scale <= 1) return;
+                isMouseDragging = true;
+                hasMouseDragged = false;
+                mouseStartX = e.clientX;
+                mouseStartY = e.clientY;
+                lastPanX = viewerState.translateX;
+                lastPanY = viewerState.translateY;
+                stage.style.cursor = 'grabbing';
+            });
+
+            window.addEventListener('mousemove', (e) => {
+                if (!isMouseDragging) return;
+                const dx = e.clientX - mouseStartX;
+                const dy = e.clientY - mouseStartY;
+                if (Math.abs(dx) > 4 || Math.abs(dy) > 4) {
+                    hasMouseDragged = true;
+                }
+                viewerState.translateX = lastPanX + dx;
+                viewerState.translateY = lastPanY + dy;
+                applyZoomTransform();
+            });
+
+            window.addEventListener('mouseup', () => {
+                if (!isMouseDragging) return;
+                isMouseDragging = false;
+                stage.style.cursor = '';
+            });
+
+            // 4) PC 마우스 클릭 전용 (모바일 중복 click 및 드래그 직후 click 무시)
             stage.addEventListener('click', () => {
                 if (Date.now() - lastTouchTime < 500) return;
+                if (hasMouseDragged) {
+                    hasMouseDragged = false;
+                    return;
+                }
                 toggleViewerMenu();
             });
 
-            // 키보드 방향키 / ESC 지원
+            // 5) 키보드 방향키 / ESC 지원
             document.addEventListener('keydown', (e) => {
                 if (!viewerState.isOpen) return;
                 if (e.key === 'ArrowRight') stepPage(1);
