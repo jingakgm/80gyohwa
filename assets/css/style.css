@@ -1,0 +1,86 @@
+body {
+    font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, system-ui, Roboto, sans-serif;
+    -webkit-tap-highlight-color: transparent;
+    overscroll-behavior-y: none;
+}
+
+.book-card {
+    transition: transform 0.2s cubic-bezier(0.25, 0.8, 0.25, 1);
+}
+.book-card:active {
+    transform: scale(0.96);
+}
+
+.kakao-book-shadow {
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08), 0 1px 3px rgba(0, 0, 0, 0.05);
+}
+.dark .kakao-book-shadow {
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.5);
+}
+
+@keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: .45; }
+}
+.animate-pulse-custom {
+    animation: pulse 1.8s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+.hide-scrollbar::-webkit-scrollbar {
+    display: none;
+}
+.hide-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+}
+
+.viewer-fade-enter {
+    animation: fadeEffect 0.25s ease-out forwards;
+}
+@keyframes fadeEffect {
+    from { opacity: 0.2; }
+    to { opacity: 1; }
+}
+
+input[type="range"].kakao-slider {
+    -webkit-appearance: none;
+    appearance: none;
+    height: 6px;
+    border-radius: 999px;
+    background: rgba(156, 163, 175, 0.35);
+    outline: none;
+    cursor: pointer;
+    touch-action: none; /* 모바일에서 드래그 시 화면 스크롤/스와이프 간섭 차단 */
+}
+input[type="range"].kakao-slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: #FFD200;
+    border: 2px solid #191919;
+    cursor: grab;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+}
+input[type="range"].kakao-slider::-webkit-slider-thumb:active {
+    cursor: grabbing;
+    transform: scale(1.15);
+}
+input[type="range"].kakao-slider::-moz-range-thumb {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: #FFD200;
+    border: 2px solid #191919;
+    cursor: grab;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+}
+
+/* 양면 책등 중앙 은은한 음영 */
+.spread-gutter-left {
+    box-shadow: inset -12px 0 18px -12px rgba(0, 0, 0, 0.22);
+}
+.spread-gutter-right {
+    box-shadow: inset 12px 0 18px -12px rgba(0, 0, 0, 0.18);
+}
