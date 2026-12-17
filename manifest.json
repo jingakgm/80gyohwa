@@ -1,0 +1,15 @@
+{
+  "name": "교화연구 서재",
+  "short_name": "교화연구",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#FFD200",
+  "icons": [
+    {
+      "src": "https://via.placeholder.com/192x192/FFD200/191919?text=%EA%B5%90%ED%99%94",
+      "sizes": "192x192",
+      "type": "image/png"
+    }
+  ]
+}
