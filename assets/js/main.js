@@ -12,7 +12,7 @@ export const CONFIG = {
     branch: 'main',
     categoriesCsv: './data/categories.csv',
     catalogCsv: './data/catalog.csv',
-    visitorApiUrl: '' // Google Apps Script 웹 앱 URL 입력
+    visitorApiUrl: 'https://script.google.com/macros/s/AKfycbxgqGVaV-ktK0FUW1Qop9f_z5gxJIHW4xN3aejOYOENgEO-ho2DT6bIGfKWnGtgWOZT/exec' // Google Apps Script 웹 앱 URL 입력
 };
 
 /* ==================== 공용 유틸리티 ==================== */

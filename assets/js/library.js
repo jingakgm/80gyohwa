@@ -275,12 +275,15 @@ function renderLibrary(rootCategories) {
         });
         selectedBtn.className = ACTIVE_BTN_CLASS;
 
-        // 2) 섹션 필터링 (all이면 전체 표시, 아니면 해당 대분류만 표시)
+        // 2) 섹션 필터링 및 상단 여백 제어
         container.querySelectorAll('section').forEach(sec => {
             if (targetId === 'all' || sec.id === targetId) {
                 sec.classList.remove('hidden');
+                // 특정 분류만 볼 때는 상단 마진 강제 제거
+                sec.style.marginTop = targetId === 'all' ? '' : '0px';
             } else {
                 sec.classList.add('hidden');
+                sec.style.marginTop = '';
             }
         });
 
