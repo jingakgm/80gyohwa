@@ -145,7 +145,10 @@
                 
                 const years = await yearResponse.json();
                 // 폴더(연도)만 필터링하고 내림차순 정렬
-                const yearFolders = years.filter(f => f.type === 'dir').sort((a, b) => b.name.localeCompare(a.name));
+                //const yearFolders = years.filter(f => f.type === 'dir').sort((a, b) => b.name.localeCompare(a.name));
+                const yearFolders = years
+                  .filter(f => f.type === 'dir' && !f.name.includes('79'))
+                  .sort((a, b) => b.name.localeCompare(a.name));
 
                 const fullData = [];
 
