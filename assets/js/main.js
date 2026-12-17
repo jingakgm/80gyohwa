@@ -149,15 +149,7 @@ let deferredPrompt = null;
 
 function setupPWA() {
     if ('serviceWorker' in navigator) {
-        const swCode = `
-            const CACHE_NAME = 'kyohwa-archive-v11';
-            self.addEventListener('install', (e) => self.skipWaiting());
-            self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
-            self.addEventListener('fetch', (e) => {});
-        `;
-        const blob = new Blob([swCode], { type: 'text/javascript' });
-        const swUrl = URL.createObjectURL(blob);
-        navigator.serviceWorker.register(swUrl).catch(err => console.log('SW failed', err));
+       navigator.serviceWorker.register('./sw.js').catch(err => console.log('SW failed', err));
     }
 
     const installBtn = document.getElementById('installBtn');
