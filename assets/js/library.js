@@ -12,6 +12,11 @@ const MARK_LABELS = {
     popular: '인기'
 };
 
+const MARK_PRIORITY = {
+    NEW: 1,
+    인기: 2
+};
+
 function getTodayKST() {
     const kst = new Date(Date.now() + 9 * 60 * 60 * 1000);
     return kst.toISOString().slice(0, 10); // YYYY-MM-DD
@@ -127,17 +132,23 @@ function buildLibraryTree(rawCategories, rawBooks) {
             });
         });
 
-    // 4) 부모-자식 트리 연결 및 같은 단계 내 order 정렬
+// 4) 부모-자식 트리 연결 및 정렬 (신규 -> 인기 -> 일반, 동일 마크 내에서는 order 순)
     const roots = [];
     catMap.forEach(cat => {
-        cat.books.sort((a, b) => a.order - b.order);
+        cat.books.sort((a, b) => {
+            const priorityA = MARK_PRIORITY[a.markLabel] ?? 3;
+            const priorityB = MARK_PRIORITY[b.markLabel] ?? 3;
+            if (priorityA !== priorityB) return priorityA - priorityB;
+            return a.order - b.order;
+        });
+
         if (cat.parentId && catMap.has(cat.parentId)) {
             catMap.get(cat.parentId).children.push(cat);
         } else {
             roots.push(cat);
         }
     });
-
+    
     function sortAndPrune(nodes) {
         nodes.sort((a, b) => a.order - b.order);
         return nodes.filter(node => {
