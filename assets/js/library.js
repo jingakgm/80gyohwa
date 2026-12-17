@@ -265,27 +265,47 @@ function renderLibrary(rootCategories) {
     loading.classList.add('hidden');
     container.classList.remove('hidden');
 
-    rootCategories.forEach((rootCat, gIdx) => {
-        const navBtn = document.createElement('button');
-        navBtn.className = `px-4 py-1.5 rounded-full text-xs transition-all ${
-            gIdx === 0
-                ? 'bg-kakao-yellow text-[#191919] font-extrabold shadow-sm'
-                : 'bg-gray-100 dark:bg-zinc-800 text-gray-600 dark:text-zinc-400 font-medium hover:bg-gray-200 dark:hover:bg-zinc-700'
-        }`;
-        navBtn.textContent = rootCat.name;
-        navBtn.onclick = () => {
-            document.querySelectorAll('#categoryButtons button').forEach(b => {
-                b.className = 'px-4 py-1.5 rounded-full text-xs transition-all bg-gray-100 dark:bg-zinc-800 text-gray-600 dark:text-zinc-400 font-medium hover:bg-gray-200 dark:hover:bg-zinc-700';
-            });
-            navBtn.className = 'px-4 py-1.5 rounded-full text-xs transition-all bg-kakao-yellow text-[#191919] font-extrabold shadow-sm';
+    const ACTIVE_BTN_CLASS = 'px-4 py-1.5 rounded-full text-xs transition-all bg-kakao-yellow text-[#191919] font-extrabold shadow-sm';
+    const INACTIVE_BTN_CLASS = 'px-4 py-1.5 rounded-full text-xs transition-all bg-gray-100 dark:bg-zinc-800 text-gray-600 dark:text-zinc-400 font-medium hover:bg-gray-200 dark:hover:bg-zinc-700';
 
-            const target = document.getElementById(`section-${gIdx}`);
-            window.scrollTo({ top: target.offsetTop - 115, behavior: 'smooth' });
-        };
+    function setActiveTab(selectedBtn, targetId) {
+        // 1) 버튼 스타일 갱신
+        nav.querySelectorAll('button').forEach(b => {
+            b.className = INACTIVE_BTN_CLASS;
+        });
+        selectedBtn.className = ACTIVE_BTN_CLASS;
+
+        // 2) 섹션 필터링 (all이면 전체 표시, 아니면 해당 대분류만 표시)
+        container.querySelectorAll('section').forEach(sec => {
+            if (targetId === 'all' || sec.id === targetId) {
+                sec.classList.remove('hidden');
+            } else {
+                sec.classList.add('hidden');
+            }
+        });
+
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // 1) '모두 보기' 버튼 추가 (맨 앞, 기본 활성)
+    const allBtn = document.createElement('button');
+    allBtn.className = ACTIVE_BTN_CLASS;
+    allBtn.textContent = '모두 보기';
+    allBtn.onclick = () => setActiveTab(allBtn, 'all');
+    nav.appendChild(allBtn);
+
+    // 2) 대분류별 탭 버튼 및 섹션 생성
+    rootCategories.forEach((rootCat, gIdx) => {
+        const sectionId = `section-${gIdx}`;
+
+        const navBtn = document.createElement('button');
+        navBtn.className = INACTIVE_BTN_CLASS;
+        navBtn.textContent = rootCat.name;
+        navBtn.onclick = () => setActiveTab(navBtn, sectionId);
         nav.appendChild(navBtn);
 
         const section = document.createElement('section');
-        section.id = `section-${gIdx}`;
+        section.id = sectionId;
         section.className = 'space-y-5';
 
         const header = document.createElement('div');
