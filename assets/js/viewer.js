@@ -3,7 +3,7 @@ import {
     naturalAscSort,
     encodeRelativePath,
     buildContentsApiUrl
-} from './main.js';
+} from './config.js';
 
 const viewerState = {
     isOpen: false,

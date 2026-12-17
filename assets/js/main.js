@@ -1,84 +1,7 @@
+import { CONFIG } from './config.js';
 import { renderSkeletons, fetchLibraryData } from './library.js';
 import { setupViewerEvents } from './viewer.js';
 
-/**
- * 1. CONFIGURATION
- */
-export const CONFIG = {
-    username: 'jingakgm',
-    repo: '80gyohwa',
-    rootPath: 'books',
-    spreadsDir: 'spreads',
-    branch: 'main',
-    categoriesCsv: './data/categories.csv',
-    catalogCsv: './data/catalog.csv',
-    visitorApiUrl: 'https://script.google.com/macros/s/AKfycbxgqGVaV-ktK0FUW1Qop9f_z5gxJIHW4xN3aejOYOENgEO-ho2DT6bIGfKWnGtgWOZT/exec' 
-    // Google Apps Script 웹 앱 URL 입력
-};
-
-/* ==================== 공용 유틸리티 ==================== */
-export function naturalDescSort(a, b) {
-    return b.name.localeCompare(a.name, 'ko', { numeric: true, sensitivity: 'base' });
-}
-
-export function naturalAscSort(a, b) {
-    return a.name.localeCompare(b.name, 'ko', { numeric: true, sensitivity: 'base' });
-}
-
-export function encodeRelativePath(...segments) {
-    return './' + segments.map(s => encodeURIComponent(s)).join('/');
-}
-
-export function buildContentsApiUrl(...segments) {
-    const encoded = segments.map(s => encodeURIComponent(s)).join('/');
-    return `https://api.github.com/repos/${CONFIG.username}/${CONFIG.repo}/contents/${encoded}?ref=${CONFIG.branch}`;
-}
-
-export function parseCSV(text) {
-    const cleanText = text.replace(/^\uFEFF/, '').trim();
-    if (!cleanText) return [];
-
-    const rows = [];
-    let current = '';
-    let inQuotes = false;
-    let row = [];
-
-    for (let i = 0; i < cleanText.length; i++) {
-        const ch = cleanText[i];
-        const next = cleanText[i + 1];
-
-        if (ch === '"' && inQuotes && next === '"') {
-            current += '"';
-            i++;
-        } else if (ch === '"') {
-            inQuotes = !inQuotes;
-        } else if (ch === ',' && !inQuotes) {
-            row.push(current.trim());
-            current = '';
-        } else if ((ch === '\n' || ch === '\r') && !inQuotes) {
-            if (ch === '\r' && next === '\n') i++;
-            row.push(current.trim());
-            if (row.some(cell => cell !== '')) rows.push(row);
-            row = [];
-            current = '';
-        } else {
-            current += ch;
-        }
-    }
-    row.push(current.trim());
-    if (row.some(cell => cell !== '')) rows.push(row);
-
-    const headers = rows.shift();
-    return rows.map(values => {
-        const obj = {};
-        headers.forEach((h, idx) => {
-            obj[h] = values[idx] ?? '';
-        });
-        return obj;
-    });
-}
-
-/* ==================== 테마 관리 (메인 + 뷰어 동기화) ==================== */
 function initTheme() {
     const savedTheme = localStorage.getItem('kyohwa-theme') || 'light';
     applyTheme(savedTheme);
@@ -92,10 +15,8 @@ function initTheme() {
 }
 
 function applyTheme(theme) {
-    const html = document.documentElement;
     const isDark = theme === 'dark';
-
-    html.classList.toggle('dark', isDark);
+    document.documentElement.classList.toggle('dark', isDark);
 
     document.querySelectorAll('.theme-icon').forEach(icon => {
         icon.setAttribute('data-lucide', isDark ? 'sun' : 'moon');
@@ -105,7 +26,6 @@ function applyTheme(theme) {
     if (window.lucide) window.lucide.createIcons();
 }
 
-/* ==================== 방문자 수 집계 (KST 기준 1일 1IP 중복 방지) ==================== */
 async function sha256Hex(text) {
     const data = new TextEncoder().encode(text);
     const hashBuffer = await crypto.subtle.digest('SHA-256', data);
@@ -145,15 +65,16 @@ async function initVisitorCounter() {
     }
 }
 
-/* ==================== PWA 설정 ==================== */
 let deferredPrompt = null;
 
 function setupPWA() {
     if ('serviceWorker' in navigator) {
-       navigator.serviceWorker.register('./sw.js').catch(err => console.log('SW failed', err));
+        navigator.serviceWorker.register('./sw.js').catch(err => console.log('SW failed', err));
     }
 
     const installBtn = document.getElementById('installBtn');
+    if (!installBtn) return;
+
     window.addEventListener('beforeinstallprompt', (e) => {
         e.preventDefault();
         deferredPrompt = e;
@@ -169,7 +90,6 @@ function setupPWA() {
     });
 }
 
-/* ==================== 앱 실행 진입점 ==================== */
 document.addEventListener('DOMContentLoaded', () => {
     renderSkeletons();
     initTheme();
