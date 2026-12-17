@@ -2,7 +2,7 @@ import { renderSkeletons, fetchLibraryData } from './library.js';
 import { setupViewerEvents } from './viewer.js';
 
 /**
- * 1. CONFIGURATION (폴더 계층 구조 및 방문자 API 설정)
+ * 1. CONFIGURATION
  */
 export const CONFIG = {
     username: 'jingakgm',
@@ -10,8 +10,9 @@ export const CONFIG = {
     rootPath: 'books',
     spreadsDir: 'spreads',
     branch: 'main',
-    // 아래 4번 단계에서 배포한 Google Apps Script 웹 앱 URL을 입력하세요
-    visitorApiUrl: 'https://script.google.com/macros/s/AKfycbxgqGVaV-ktK0FUW1Qop9f_z5gxJIHW4xN3aejOYOENgEO-ho2DT6bIGfKWnGtgWOZT/exec'
+    categoriesCsv: './data/categories.csv',
+    catalogCsv: './data/catalog.csv',
+    visitorApiUrl: '' // Google Apps Script 웹 앱 URL 입력
 };
 
 /* ==================== 공용 유틸리티 ==================== */
@@ -30,6 +31,50 @@ export function encodeRelativePath(...segments) {
 export function buildContentsApiUrl(...segments) {
     const encoded = segments.map(s => encodeURIComponent(s)).join('/');
     return `https://api.github.com/repos/${CONFIG.username}/${CONFIG.repo}/contents/${encoded}?ref=${CONFIG.branch}`;
+}
+
+export function parseCSV(text) {
+    const cleanText = text.replace(/^\uFEFF/, '').trim();
+    if (!cleanText) return [];
+
+    const rows = [];
+    let current = '';
+    let inQuotes = false;
+    let row = [];
+
+    for (let i = 0; i < cleanText.length; i++) {
+        const ch = cleanText[i];
+        const next = cleanText[i + 1];
+
+        if (ch === '"' && inQuotes && next === '"') {
+            current += '"';
+            i++;
+        } else if (ch === '"') {
+            inQuotes = !inQuotes;
+        } else if (ch === ',' && !inQuotes) {
+            row.push(current.trim());
+            current = '';
+        } else if ((ch === '\n' || ch === '\r') && !inQuotes) {
+            if (ch === '\r' && next === '\n') i++;
+            row.push(current.trim());
+            if (row.some(cell => cell !== '')) rows.push(row);
+            row = [];
+            current = '';
+        } else {
+            current += ch;
+        }
+    }
+    row.push(current.trim());
+    if (row.some(cell => cell !== '')) rows.push(row);
+
+    const headers = rows.shift();
+    return rows.map(values => {
+        const obj = {};
+        headers.forEach((h, idx) => {
+            obj[h] = values[idx] ?? '';
+        });
+        return obj;
+    });
 }
 
 /* ==================== 테마 관리 (메인 + 뷰어 동기화) ==================== */
@@ -76,7 +121,6 @@ async function initVisitorCounter() {
     if (!todayEl || !totalEl) return;
 
     try {
-        // 1) 클라이언트 공인 IP 조회 후 SHA-256 해시 처리 (원본 IP 비저장)
         let ipHash = '';
         try {
             const ipRes = await fetch('https://api.ipify.org?format=json');
@@ -88,7 +132,6 @@ async function initVisitorCounter() {
             console.warn('IP lookup skipped:', e);
         }
 
-        // 2) Apps Script로 집계 요청 (서버에서 KST 날짜 확인 및 IP 중복 체크)
         const query = ipHash ? `?ipHash=${encodeURIComponent(ipHash)}` : '';
         const res = await fetch(`${CONFIG.visitorApiUrl}${query}`);
         if (!res.ok) return;
@@ -107,7 +150,7 @@ let deferredPrompt = null;
 function setupPWA() {
     if ('serviceWorker' in navigator) {
         const swCode = `
-            const CACHE_NAME = 'kyohwa-archive-v10';
+            const CACHE_NAME = 'kyohwa-archive-v11';
             self.addEventListener('install', (e) => self.skipWaiting());
             self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
             self.addEventListener('fetch', (e) => {});

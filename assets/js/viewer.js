@@ -116,7 +116,21 @@ export async function openEbookViewer(book) {
 }
 
 async function fetchBookSpreads(book) {
-    const apiUrl = buildContentsApiUrl(CONFIG.rootPath, book.category, book.title, CONFIG.spreadsDir);
+    // 1) catalog.csv에 page_count가 입력되어 있으면 GitHub API 없이 즉시 생성
+    if (book.pageCount && book.pageCount > 0) {
+        return Array.from({ length: book.pageCount }, (_, idx) => {
+            const pageNum = idx + 1;
+            const fileName = `page-${String(pageNum).padStart(3, '0')}.webp`;
+            return {
+                pageNum,
+                name: fileName,
+                url: encodeRelativePath(CONFIG.rootPath, ...book.pathSegments, CONFIG.spreadsDir, fileName)
+            };
+        });
+    }
+
+    // 2) page_count가 비어 있으면 GitHub API로 spreads 폴더 조회
+    const apiUrl = buildContentsApiUrl(CONFIG.rootPath, ...book.pathSegments, CONFIG.spreadsDir);
     const res = await fetch(apiUrl);
 
     if (!res.ok) {
@@ -131,7 +145,7 @@ async function fetchBookSpreads(book) {
     return imageFiles.map((file, idx) => ({
         pageNum: idx + 1,
         name: file.name,
-        url: encodeRelativePath(CONFIG.rootPath, book.category, book.title, CONFIG.spreadsDir, file.name)
+        url: encodeRelativePath(CONFIG.rootPath, ...book.pathSegments, CONFIG.spreadsDir, file.name)
     }));
 }
 
